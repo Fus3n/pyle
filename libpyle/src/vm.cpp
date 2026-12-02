@@ -2199,6 +2199,7 @@ namespace pyle {
                             if (mobj.is_module) {
                                 if (key_found) {
                                     resolve_key(it->second);
+                                    if (panicked) return;
                                 } else if (MapMethods::has_method(method_name)) {
                                     const Value *args_ptr = arg_count > 0 ? (sp - arg_count) : nullptr;
                                     ArgView args_view{args_ptr, static_cast<size_t>(arg_count)};
@@ -2222,6 +2223,7 @@ namespace pyle {
                                     set_top(result);
                                 } else if (key_found) {
                                     resolve_key(it->second);
+                                    if (panicked) return;
                                 } else {
                                     runtime_error(RuntimeError::Name, fmt::format("Map has no static method or key '{}'.", method_name));
                                     return;
