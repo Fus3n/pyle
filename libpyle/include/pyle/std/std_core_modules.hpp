@@ -14,9 +14,11 @@ namespace pyle {
     void register_math_module(VM& vm);
     void register_proc_module(VM& vm);
     void register_encoding_module(VM& vm);
+    void register_io_module(VM& vm);
     void register_core_modules(VM& vm);
     Value math_module_factory(VM& vm);
     Value path_module_factory(VM& vm);
     Value fs_module_factory(VM& vm);
     Value encoding_module_factory(VM& vm);
+    Value io_module_factory(VM& vm);
 }

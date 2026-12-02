@@ -1,0 +1,6 @@
+fn write(): none { }
+fn flush(): none { }
+fn eprint(): none { }
+fn read_line(): string? { }
+fn read_all(): string { }
+fn read_bytes(count: int?): bytes { }

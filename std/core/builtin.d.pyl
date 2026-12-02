@@ -12,6 +12,7 @@ fn exit(code: int?): none { }
 fn waitfor(task): any { }
 
 fn print(): none { }
+fn write(): none { }
 fn printf(fmt: string): none { }
 fn format(fmt: string): string { }
 fn input(prompt: string?): string { }

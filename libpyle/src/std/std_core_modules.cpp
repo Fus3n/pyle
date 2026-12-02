@@ -583,6 +583,10 @@ namespace pyle {
         pyle::register_module(vm, "encoding", encoding_module_factory);
     }
 
+    void register_io_module(VM& vm) {
+        pyle::register_module(vm, "io", io_module_factory);
+    }
+
     void register_core_modules(VM& vm) {
         register_os_module(vm);
         register_path_module(vm);
@@ -590,6 +594,7 @@ namespace pyle {
         register_color_module(vm);
         register_math_module(vm);
         register_encoding_module(vm);
+        register_io_module(vm);
 #if PYLE_HAS_PROCESS
         pyle::register_proc_module(vm);
 #endif

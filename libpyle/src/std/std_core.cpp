@@ -14,6 +14,7 @@
 #include "pyle/compiler.hpp"
 #include "pyle/std/std_core_modules.hpp"
 #include "pyle/std/std_future.hpp"
+#include "pyle/std/std_console.hpp"
 #include <fmt/color.h>
 #include "pyle/std/prelude.hpp" 
 #include "pyle/std/std_file_module.hpp"
@@ -93,6 +94,11 @@ namespace pyle {
             std::cout << vm.value_to_string(arg) << " ";
         }
         std::cout << std::endl;
+        return Value();
+    }
+
+    Value native_write(VM& vm, ArgView args) {
+        console_write(vm, args, std::cout, true);
         return Value();
     }
 
@@ -729,6 +735,7 @@ namespace pyle {
 
     void register_core_natives(VM& vm, bool load_core_modules) {
         pyle::bind_function<native_print>(vm, "print");
+        pyle::bind_function<native_write>(vm, "write");
         pyle::bind_function<native_printf>(vm, "printf");
         pyle::bind_function<native_format>(vm, "format");
         pyle::bind_function<native_input>(vm, "input");
