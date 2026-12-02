@@ -6,10 +6,5 @@ fn md5(data: string | bytes): bytes { }
 fn md5_hex(data: string | bytes): string { }
 fn hmac_sha256(key: string | bytes, data: string | bytes): bytes { }
 fn hmac_sha256_hex(key: string | bytes, data: string | bytes): string { }
-fn base64_encode(data: string | bytes): string { }
-fn base64_decode(s: string): bytes { }
-fn base64url_encode(data: string | bytes): string { }
-fn base64url_decode(s: string): bytes { }
 fn random(byte_count: int): bytes { }
-fn to_hex(data: string | bytes): string { }
 fn pbkdf2(pass: string | bytes, salt: string | bytes, iterations: int, key_len: int): bytes { }

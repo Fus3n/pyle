@@ -55,8 +55,6 @@ fn delete_async(url: string, options: map?): Future { }
 fn head_async(url: string, options: map?): Future { }
 fn options_async(url: string, options: map?): Future { }
 fn cancel(): none { }
-fn url_encode(text: string): string { }
-fn url_decode(text: string): string { }
 fn mime(extension: string, content_type: string): none { }
 fn html(body: string, status: int?): map { }
 fn set_cookie(name: string, value: string, options: map?): string { }

@@ -579,12 +579,17 @@ namespace pyle {
         pyle::register_module(vm, "math", math_module_factory);
     }
 
+    void register_encoding_module(VM& vm) {
+        pyle::register_module(vm, "encoding", encoding_module_factory);
+    }
+
     void register_core_modules(VM& vm) {
         register_os_module(vm);
         register_path_module(vm);
         register_fs_module(vm);
         register_color_module(vm);
         register_math_module(vm);
+        register_encoding_module(vm);
 #if PYLE_HAS_PROCESS
         pyle::register_proc_module(vm);
 #endif

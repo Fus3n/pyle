@@ -1,0 +1,8 @@
+fn base64_encode(data: string | bytes): string { }
+fn base64_decode(s: string): bytes { }
+fn base64url_encode(data: string | bytes): string { }
+fn base64url_decode(s: string): bytes { }
+fn hex_encode(data: string | bytes): string { }
+fn hex_decode(s: string): bytes { }
+fn url_encode(text: string): string { }
+fn url_decode(text: string): string { }

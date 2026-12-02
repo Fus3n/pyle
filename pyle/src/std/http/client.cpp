@@ -397,61 +397,6 @@ namespace http_binding {
             return wrap_response(vm, std::move(result));
         }
 
-        std::string percent_encode_byte(char c) {
-            static const char* hex = "0123456789ABCDEF";
-            std::string out = "%";
-            out += hex[(c >> 4) & 0xF];
-            out += hex[c & 0xF];
-            return out;
-        }
-
-        pyle::Value native_url_encode(pyle::VM& vm, pyle::ArgView args) {
-            if (args.size() != 1 || args[0].tag != pyle::Value::Tag::StringRef) {
-                vm.runtime_error(pyle::RuntimeError::ArgumentError, "http.url_encode expects 1 string argument.");
-                return pyle::Value();
-            }
-            const std::string& raw = std::get<std::string>(vm.get_heap_object(args[0].as_ref).data);
-            std::string out;
-            out.reserve(raw.size());
-            for (char c : raw) {
-                unsigned char uc = static_cast<unsigned char>(c);
-                if ((uc >= 'A' && uc <= 'Z') || (uc >= 'a' && uc <= 'z') || (uc >= '0' && uc <= '9') ||
-                    uc == '-' || uc == '_' || uc == '.' || uc == '~') {
-                    out += c;
-                } else {
-                    out += percent_encode_byte(c);
-                }
-            }
-            return pyle::to_value(vm, out);
-        }
-
-        pyle::Value native_url_decode(pyle::VM& vm, pyle::ArgView args) {
-            if (args.size() != 1 || args[0].tag != pyle::Value::Tag::StringRef) {
-                vm.runtime_error(pyle::RuntimeError::ArgumentError, "http.url_decode expects 1 string argument.");
-                return pyle::Value();
-            }
-            const std::string& raw = std::get<std::string>(vm.get_heap_object(args[0].as_ref).data);
-            std::string out;
-            out.reserve(raw.size());
-            for (size_t i = 0; i < raw.size(); ++i) {
-                if (raw[i] == '%' && i + 2 < raw.size() &&
-                    isxdigit(static_cast<unsigned char>(raw[i + 1])) && isxdigit(static_cast<unsigned char>(raw[i + 2]))) {
-                    auto hex_val = [](char h) -> int {
-                        if (h >= '0' && h <= '9') return h - '0';
-                        if (h >= 'a' && h <= 'f') return h - 'a' + 10;
-                        return h - 'A' + 10;
-                    };
-                    out += static_cast<char>((hex_val(raw[i + 1]) << 4) | hex_val(raw[i + 2]));
-                    i += 2;
-                } else if (raw[i] == '+') {
-                    out += ' ';
-                } else {
-                    out += raw[i];
-                }
-            }
-            return pyle::to_value(vm, out);
-        }
-
         pyle::Value client_get_thunk(pyle::VM& m, pyle::HeapIdx s, pyle::ArgView a) { return client_call(m, s, a, "GET"); }
         pyle::Value client_post_thunk(pyle::VM& m, pyle::HeapIdx s, pyle::ArgView a) { return client_call(m, s, a, "POST"); }
         pyle::Value client_put_thunk(pyle::VM& m, pyle::HeapIdx s, pyle::ArgView a) { return client_call(m, s, a, "PUT"); }
@@ -537,9 +482,6 @@ namespace http_binding {
             for (auto& c : method) c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
             return run_url_request(m, method, &args[1], args.size() > 2 ? &args[2] : nullptr);
         });
-
-        mod.raw_function("url_encode", native_url_encode);
-        mod.raw_function("url_decode", native_url_decode);
 
         mod.raw_function("cancel", [](pyle::VM&, pyle::ArgView) -> pyle::Value {
             cancel_clients();
