@@ -338,6 +338,30 @@ namespace pyle {
         }
     };
 
+    /// RAII guard that roots every heap-backed value in a range for its
+    /// lifetime. Used when native code holds values outside the VM stack while
+    /// a callback can allocate (e.g. sort comparators), where the values are
+    /// otherwise unreachable by the mark phase.
+    struct GCRootRange {
+        VM& vm;
+        size_t count;
+        GCRootRange(VM& vm, const Value* begin, const Value* end) : vm(vm), count(0) {
+            for (const Value* it = begin; it != end; ++it) {
+                if (it->tag != Value::Tag::Int && it->tag != Value::Tag::Float &&
+                    it->tag != Value::Tag::Bool && it->tag != Value::Tag::None) {
+                    vm.gc_root_push(it->as_ref, it->tag);
+                    ++count;
+                }
+            }
+        }
+        ~GCRootRange() {
+            while (count > 0) {
+                vm.gc_root_pop();
+                --count;
+            }
+        }
+    };
+
     /// RAII guard for bulk native-side allocation. Disables GC and skips the
     /// VM mutex for the duration. Only safe when no Pyle code re-enters the VM.
     struct BulkAlloc {

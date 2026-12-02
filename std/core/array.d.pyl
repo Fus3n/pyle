@@ -1,7 +1,7 @@
 struct array {
-    fn append(val): none { }
+    fn append(value: any): none { }
     fn size(): int { }
-    fn pop(): any { }
+    fn pop(count: int?): any { }
     fn reverse(): none { }
     fn slice(start: int, end: int): array { }
     fn clear(): none { }
@@ -10,5 +10,24 @@ struct array {
     fn map(callback: function): array { }
     fn filter(callback: function): array { }
     fn find(callback: function): any { }
-    fn index_of(value: any): int? { }
+    fn index_of(value: any, start: int?): int? { }
+    fn last_index_of(value: any): int? { }
+    fn contains(value: any): bool { }
+    fn insert(index: int, value: any): none { }
+    fn remove(index: int): any { }
+    fn extend(other: array): none { }
+    fn sort(comparator: function?): none { }
+    fn reduce(callback: function, initial?: any): any { }
+    fn any(callback: function): bool { }
+    fn all(callback: function): bool { }
+    fn copy(): array { }
+    fn count(callback: function): int { }
+    fn unique(): array { }
+    fn flatten(depth: int?): array { }
+    fn first(): any { }
+    fn last(): any { }
+    fn swap(i: int, j: int): none { }
+    fn sum(): int | float { }
+    fn min(): int | float { }
+    fn max(): int | float { }
 }
