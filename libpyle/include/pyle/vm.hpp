@@ -9,6 +9,7 @@
 #include "unordered_set"
 #include "pyle/platform.hpp"
 #include "pyle/error_reporter.hpp"
+#include "pyle/random.hpp"
 
 namespace pyle {
 
@@ -27,6 +28,7 @@ namespace pyle {
         std::string executable_path;
         std::vector<std::string> argv;
         bool is_worker = false;
+        Random rng;
 
         Value* stack = nullptr;
         Value* sp = nullptr;

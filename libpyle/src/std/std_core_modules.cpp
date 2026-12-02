@@ -10,7 +10,6 @@
 #include <iomanip>
 #include <sstream>
 #include <cstdlib>
-#include <algorithm>
 #include <cstring>
 #include <fstream>
 

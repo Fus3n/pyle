@@ -30,3 +30,9 @@ fn abs(x: int | float): int | float { }
 fn min(a: int | float, b: int | float): int | float { }
 fn max(a: int | float, b: int | float): int | float { }
 fn clamp(v: int | float, lo: int | float, hi: int | float): int | float { }
+fn random(): float { }
+fn randint(a: int, b: int): int { }
+fn randfloat(lo: int | float, hi: int | float): float { }
+fn rand_seed(seed: int): none { }
+fn rand_choice(arr: array): any { }
+fn rand_shuffle(arr: array): none { }

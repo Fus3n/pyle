@@ -3,6 +3,7 @@
 #include "pyle/value.hpp"
 #include <cmath>
 #include <algorithm>
+#include <cstdint>
 
 namespace pyle {
 
@@ -73,6 +74,78 @@ namespace pyle {
         return Value(x < a ? a : (x > b ? b : x));
     }
 
+    static bool math_is_number(const Value& v) {
+        return v.tag == Value::Tag::Int || v.tag == Value::Tag::Float;
+    }
+
+    static double math_arg_double(const Value& v) {
+        return v.tag == Value::Tag::Int ? static_cast<double>(v.as_int) : v.as_float;
+    }
+
+    static Value math_random(VM& vm, ArgView args) {
+        if (args.size() != 0) { vm.runtime_error(RuntimeError::ArgumentError, "math.random expects 0 arguments."); return Value(); }
+        return Value(vm.rng.next_double());
+    }
+
+    static Value math_randint(VM& vm, ArgView args) {
+        if (args.size() != 2 || args[0].tag != Value::Tag::Int || args[1].tag != Value::Tag::Int) {
+            vm.runtime_error(RuntimeError::ArgumentError, "math.randint expects 2 integer arguments (a, b)."); return Value();
+        }
+
+        const int64_t a = args[0].as_int;
+        const int64_t b = args[1].as_int;
+        if (a > b) { vm.runtime_error(RuntimeError::ArgumentError, "math.randint requires a <= b."); return Value(); }
+        if (a == INT64_MIN && b == INT64_MAX) return Value(static_cast<int64_t>(vm.rng.next()));
+        const uint64_t span = static_cast<uint64_t>(b) - static_cast<uint64_t>(a) + 1;
+        return Value(a + static_cast<int64_t>(vm.rng.next_bounded(span)));
+    }
+
+    static Value math_randfloat(VM& vm, ArgView args) {
+        if (args.size() != 2 || !math_is_number(args[0]) || !math_is_number(args[1])) {
+            vm.runtime_error(RuntimeError::ArgumentError, "math.randfloat expects 2 number arguments (lo, hi)."); return Value();
+        }
+
+        const double lo = math_arg_double(args[0]);
+        const double hi = math_arg_double(args[1]);
+        return Value(lo + (hi - lo) * vm.rng.next_double());
+    }
+
+    static Value math_rand_seed(VM& vm, ArgView args) {
+        if (args.size() != 1 || args[0].tag != Value::Tag::Int) {
+            vm.runtime_error(RuntimeError::ArgumentError, "math.rand_seed expects 1 integer seed."); return Value();
+        }
+        vm.rng.seed(static_cast<uint64_t>(args[0].as_int));
+        return Value();
+    }
+
+    static Value math_rand_choice(VM& vm, ArgView args) {
+        if (args.size() != 1 || args[0].tag != Value::Tag::ArrayRef) {
+            vm.runtime_error(RuntimeError::ArgumentError, "math.rand_choice expects 1 array argument."); return Value();
+        }
+
+        const auto& arr = vm.get_heap_object<ArrayType>(args[0].as_ref);
+       
+        if (arr.empty()) { 
+          vm.runtime_error(RuntimeError::ArgumentError, "math.rand_choice cannot choose from an empty array."); return Value();
+        }
+
+        return arr[static_cast<size_t>(vm.rng.next_bounded(static_cast<uint64_t>(arr.size())))];
+    }
+
+    static Value math_rand_shuffle(VM& vm, ArgView args) {
+        if (args.size() != 1 || args[0].tag != Value::Tag::ArrayRef) {
+            vm.runtime_error(RuntimeError::ArgumentError, "math.rand_shuffle expects 1 array argument."); return Value();
+        }
+        
+        auto& arr = vm.get_heap_object<ArrayType>(args[0].as_ref);
+        for (size_t i = arr.size(); i > 1; --i) {
+            const size_t j = static_cast<size_t>(vm.rng.next_bounded(static_cast<uint64_t>(i)));
+            std::swap(arr[i - 1], arr[j]);
+        }
+
+        return Value();
+    }
+
     Value math_module_factory(VM& vm) {
         NativeModule m(vm, "math");
         m.constant("PI",   3.141592653589793)
@@ -106,7 +179,13 @@ namespace pyle {
          .raw_function("abs",   math_abs)
          .raw_function("min",   math_min)
          .raw_function("max",   math_max)
-         .raw_function("clamp", math_clamp);
+         .raw_function("clamp", math_clamp)
+         .raw_function("random", math_random)
+         .raw_function("randint", math_randint)
+         .raw_function("randfloat", math_randfloat)
+         .raw_function("rand_seed", math_rand_seed)
+         .raw_function("rand_choice", math_rand_choice)
+         .raw_function("rand_shuffle", math_rand_shuffle);
         return m.build();
     }
 
