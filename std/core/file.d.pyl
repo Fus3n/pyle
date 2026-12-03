@@ -1,5 +1,5 @@
 struct File {
-    fn open(path: string, mode: string): File { }
+    static fn open(path: string, mode: string): File { }
     fn read_line(): string? { }
     fn read_all(): string { }
     fn write(text: string): none { }

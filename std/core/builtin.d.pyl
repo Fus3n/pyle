@@ -27,6 +27,5 @@ fn chr(code: int): string { }
 fn Coro(f: function): coro { }
 fn Bytes(arr: array[int]): bytes { }
 fn BytesBuilder(capacity: int?): bytes_builder { }
-fn waitfor(task): any { }
 
 let PYLE_VERSION: string
