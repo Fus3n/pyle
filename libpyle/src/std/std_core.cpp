@@ -588,6 +588,20 @@ namespace pyle {
         return Value();
     }
 
+    Value native_chr(VM& vm, ArgView args) {
+        if (args.size() != 1 || args[0].tag != Value::Tag::Int) {
+            vm.runtime_error(RuntimeError::ArgumentError, "chr expects exactly 1 integer argument.");
+            return Value();
+        }
+        const int64_t code = args[0].as_int;
+        if (code < 0 || code > 255) {
+            vm.runtime_error(RuntimeError::ArgumentError, "chr expects a byte value between 0 and 255.");
+            return Value();
+        }
+        std::string s(1, static_cast<char>(static_cast<unsigned char>(code)));
+        return Value(Value::Tag::StringRef, vm.intern_string(s));
+    }
+
     pyle::Value native_bytes(pyle::VM& vm, pyle::ArgView args) {
         if (args.size() != 1 || args[0].tag != pyle::Value::Tag::ArrayRef) {
             vm.runtime_error(pyle::RuntimeError::ArgumentError, "Bytes() expects 1 Array argument.");
@@ -746,6 +760,7 @@ namespace pyle {
         pyle::bind_function<native_tonum>(vm, "tonum");
         pyle::bind_function<native_toint>(vm, "toint");
         pyle::bind_function<native_tofloat>(vm, "tofloat");
+        pyle::bind_function<native_chr>(vm, "chr");
         pyle::bind_function<native_pcall>(vm, "pcall");
         pyle::bind_function<native_assert>(vm, "assert");
         pyle::bind_function<native_print_trace>(vm, "print_trace");

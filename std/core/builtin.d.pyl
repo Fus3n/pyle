@@ -23,6 +23,7 @@ fn tostring(v: any): string { }
 fn tonum(v: any): int | float | none { }
 fn toint(v: any): int | none { }
 fn tofloat(v: any): float | none { }
+fn chr(code: int): string { }
 fn Coro(f: function): coro { }
 fn Bytes(arr: array[int]): bytes { }
 fn BytesBuilder(capacity: int?): bytes_builder { }

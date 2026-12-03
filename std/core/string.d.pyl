@@ -6,13 +6,23 @@ struct string {
     fn is_alpha(): bool { }
     fn is_alnum(): bool { }
     fn is_space(): bool { }
+    fn is_upper(): bool { }
+    fn is_lower(): bool { }
     fn join(arr: array): string { }
     fn lower(): string { }
     fn upper(): string { }
-    fn split(delimiter: string): array { }
+    fn reverse(): string { }
+    fn split(delimiter: string?): array { }
+    fn count(sub: string): int { }
     fn to_bytes(): bytes { }
     fn trim(): string { }
+    fn ltrim(): string { }
+    fn rtrim(): string { }
     fn contains(sub: string): bool { }
+    fn index_of(sub: string, start: int?): int? { }
+    fn last_index_of(sub: string): int? { }
+    fn repeat(count: int): string { }
+    fn ord(): int { }
     fn starts_with(prefix: string): bool { }
     fn ends_with(suffix: string): bool { }
     fn replace(old: string, new: string): string { }
