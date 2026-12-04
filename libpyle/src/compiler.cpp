@@ -642,6 +642,14 @@ namespace pyle {
         emit_instruction(OpCode::NEW_ARRAY, expr->elements.size(), 1);
     }
 
+    void Compiler::visit_tuple(TupleExpr *expr) {
+        for (const auto& elements : expr->elements) {
+            elements->accept(this);
+        }
+
+        emit_instruction(OpCode::NEW_TUPLE, expr->elements.size(), 1);
+    }
+
     void Compiler::visit_method_call(MethodCallExpr *expr) {
         if (!expr->method_name.lexeme.empty() && expr->method_name.lexeme[0] == '_') {
             bool is_self = false;

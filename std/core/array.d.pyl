@@ -21,6 +21,7 @@ struct array {
     fn any(callback: function): bool { }
     fn all(callback: function): bool { }
     fn copy(): array { }
+    fn to_tuple(): tuple { }
     fn count(callback: function): int { }
     fn unique(): array { }
     fn flatten(depth: int?): array { }

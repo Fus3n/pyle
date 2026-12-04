@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <deque>
 #include <mutex>
+#include <tuple>
 #include <memory.h>
 #include "pyle/vm.hpp"
 #include "pyle/value.hpp"
@@ -40,6 +41,50 @@ namespace pyle {
 
     template <typename T>
     inline constexpr bool is_string_map_v = is_string_map<T>::value;
+
+    template <typename T>
+    struct is_tuple_like : std::false_type {};
+
+    template <typename... Ts>
+    struct is_tuple_like<std::tuple<Ts...>> : std::true_type {};
+
+    template <typename A, typename B>
+    struct is_tuple_like<std::pair<A, B>> : std::true_type {};
+
+    template <typename T>
+    inline constexpr bool is_tuple_like_v = is_tuple_like<T>::value;
+
+    template <typename T>
+    struct tuple_arity : std::integral_constant<size_t, 0> {};
+
+    template <typename... Ts>
+    struct tuple_arity<std::tuple<Ts...>> : std::integral_constant<size_t, sizeof...(Ts)> {};
+
+    template <typename A, typename B>
+    struct tuple_arity<std::pair<A, B>> : std::integral_constant<size_t, 2> {};
+
+    template <typename T>
+    auto from_value(VM& vm, const Value& val);
+
+    inline Value make_tuple(VM& vm, const Value* items, size_t count) {
+        Tuple t;
+        t.count = count;
+        t.items = std::make_unique<Value[]>(count == 0 ? 1 : count);
+        for (size_t i = 0; i < count; ++i) t.items[i] = items[i];
+        HeapIdx idx = vm.alloc(Object(std::move(t)));
+        return Value(Value::Tag::TupleRef, idx);
+    }
+
+    template <typename... Vs>
+    Value make_tuple(VM& vm, Vs... items) {
+        Value arr[sizeof...(Vs)] = { items... };
+        return make_tuple(vm, arr, sizeof...(Vs));
+    }
+
+    template <typename T, size_t... Is>
+    T unpack_tuple(VM& vm, const Tuple& t, std::index_sequence<Is...>) {
+        return T{ from_value<std::tuple_element_t<Is, T>>(vm, t.items[Is])... };
+    }
 
     template <typename T>
     auto from_value(VM& vm, const Value& val) {
@@ -88,6 +133,18 @@ namespace pyle {
                 result.push_back(from_value<ElementType>(vm, elem));
             }
             return result;
+        } else if constexpr (is_tuple_like_v<DecayedT>) {
+            constexpr size_t N = tuple_arity<DecayedT>::value;
+            if (val.tag != Value::Tag::TupleRef) {
+                vm.runtime_error(RuntimeError::Type, "Expected tuple.");
+                return DecayedT();
+            }
+            const auto& t = std::get<Tuple>(vm.get_heap_object(val.as_ref).data);
+            if (t.count != N) {
+                vm.runtime_error(RuntimeError::Type, fmt::format("Tuple arity mismatch: expected {}, got {}.", N, t.count));
+                return DecayedT();
+            }
+            return unpack_tuple<DecayedT>(vm, t, std::make_index_sequence<N>{});
         } else if constexpr (is_string_map_v<DecayedT>) {
             if (val.tag != Value::Tag::MapRef) {
                 vm.runtime_error(RuntimeError::Type, "Expected map.");
@@ -136,6 +193,17 @@ namespace pyle {
             }
             HeapIdx idx = vm.alloc(Object(std::move(arr)));
             return Value(Value::Tag::ArrayRef, idx);
+        } else if constexpr (is_tuple_like_v<T>) {
+            constexpr size_t N = tuple_arity<T>::value;
+            Tuple t;
+            t.count = N;
+            t.items = std::make_unique<Value[]>(N);
+            size_t i = 0;
+            std::apply([&](const auto&... xs) {
+                ((t.items[i++] = to_value(vm, xs)), ...);
+            }, val);
+            HeapIdx idx = vm.alloc(Object(std::move(t)));
+            return Value(Value::Tag::TupleRef, idx);
         } else if constexpr (is_string_map_v<T>) {
             MapType out;
             out.reserve(val.size());

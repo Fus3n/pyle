@@ -9,6 +9,7 @@
 #include "pyle/std/std_coro.hpp"
 #include "pyle/std/std_map.hpp"
 #include "pyle/std/std_bytes.hpp"
+#include "pyle/std/std_tuple.hpp"
 #include "pyle/std/std_bytes_builder.hpp"
 #include "pyle/value.hpp"
 
@@ -274,7 +275,8 @@ namespace pyle {
             case Value::Tag::MapRef: 
             case Value::Tag::CoroutineRef:
             case Value::Tag::BytesRef:
-            case Value::Tag::BytesBuilderRef: {
+            case Value::Tag::BytesBuilderRef:
+            case Value::Tag::TupleRef: {
                 HeapIdx idx = val.as_ref;
                 if (heap[idx].permanent) {
                     return;
@@ -420,6 +422,10 @@ namespace pyle {
                     mark_value(key);
                     mark_value(val);
                 }
+            } else if (const auto *tuple_ptr = std::get_if<Tuple>(&heap[current].data)) {
+                for (size_t i = 0; i < tuple_ptr->count; ++i) {
+                    mark_value(tuple_ptr->items[i]);
+                }
             } else if (const auto *fn_ptr = std::get_if<Function>(&heap[current].data)) {
                 for (const Value &val: fn_ptr->chunk.const_pool) {
                     mark_value(val);
@@ -495,6 +501,16 @@ namespace pyle {
             }
             case Value::Tag::StringRef: {
                 ss << std::get<std::string>(heap[val.as_ref].data);
+                break;
+            }
+            case Value::Tag::TupleRef: {
+                const auto& t = std::get<Tuple>(heap[val.as_ref].data);
+                ss << "(";
+                for (size_t i = 0; i < t.count; ++i) {
+                    if (i > 0) ss << ", ";
+                    value_to_string_helper(t.items[i], visited, ss);
+                }
+                ss << ")";
                 break;
             }
             case Value::Tag::FuncRef: {
@@ -1512,7 +1528,8 @@ namespace pyle {
                 &&op_INDEX_GET_LOCAL,
                 &&op_INDEX_SET_LOCAL,
                 &&op_INC_INDEX_LOCAL,
-                &&op_DEC_INDEX_LOCAL
+                &&op_DEC_INDEX_LOCAL,
+                &&op_NEW_TUPLE
             };
             for (size_t i = 0; i < sizeof(labels) / sizeof(labels[0]); ++i) {
                 dispatch_table_storage[i] = labels[i];
@@ -2381,7 +2398,8 @@ namespace pyle {
                         case Value::Tag::ArrayRef:
                         case Value::Tag::StringRef:
                         case Value::Tag::BytesRef:
-                        case Value::Tag::BytesBuilderRef: {
+                        case Value::Tag::BytesBuilderRef:
+                        case Value::Tag::TupleRef: {
                             const Value *args_ptr = arg_count > 0 ? (sp - arg_count) : nullptr;
                             ArgView args_view{args_ptr, static_cast<size_t>(arg_count)};
                             sync_ip();
@@ -2392,6 +2410,8 @@ namespace pyle {
                                 result = StringMethods::dispatch(*this, callee.as_ref, method_name, args_view);
                             } else if (callee.tag == Value::Tag::BytesRef) {
                                 result = BytesMethods::dispatch(*this, callee.as_ref, method_name, args_view);
+                            } else if (callee.tag == Value::Tag::TupleRef) {
+                                result = TupleMethods::dispatch(*this, callee.as_ref, method_name, args_view);
                             } else {
                                 result = BytesBuilderMethods::dispatch(*this, callee.as_ref, method_name, args_view);
                             }
@@ -2407,6 +2427,21 @@ namespace pyle {
                         }
                     }
 
+                }
+                DISPATCH();
+
+                OP(NEW_TUPLE) {
+                    const size_t tuple_count = ARG;
+                    Tuple t;
+                    t.count = tuple_count;
+                    t.items = std::make_unique<Value[]>(tuple_count);
+                    Value* base = sp - tuple_count;
+                    for (size_t i = 0; i < tuple_count; ++i) {
+                        t.items[i] = base[i];
+                    }
+                    HeapIdx idx = alloc(Object(std::move(t)));
+                    sp = base;
+                    push(Value(Value::Tag::TupleRef, idx));
                 }
                 DISPATCH();
 
@@ -2446,6 +2481,19 @@ namespace pyle {
                                 return;
                             }
                             set_top(vec[index.as_int]);
+                            break;
+                        }
+                        case Value::Tag::TupleRef: {
+                            if (index.tag != Value::Tag::Int) {
+                                runtime_error(RuntimeError::Type, fmt::format("Tuple index must be an integer, got '{}'.", index.tag_to_string()));
+                                return;
+                            }
+                            const auto& t = std::get<Tuple>(heap[container.as_ref].data);
+                            if (index.as_int < 0 || index.as_int >= static_cast<int64_t>(t.count)) {
+                                runtime_error(RuntimeError::Index, fmt::format("Tuple index {} out of bounds for size {}.", index.as_int, t.count));
+                                return;
+                            }
+                            set_top(t.items[index.as_int]);
                             break;
                         }
                         case Value::Tag::BytesRef: {
@@ -2602,6 +2650,19 @@ namespace pyle {
                                 return;
                             }
                             push(vec[index.as_int]);
+                            break;
+                        }
+                        case Value::Tag::TupleRef: {
+                            if (index.tag != Value::Tag::Int) {
+                                runtime_error(RuntimeError::Type, fmt::format("Tuple index must be an integer, got '{}'.", index.tag_to_string()));
+                                return;
+                            }
+                            const auto& t = std::get<Tuple>(heap[container.as_ref].data);
+                            if (index.as_int < 0 || index.as_int >= static_cast<int64_t>(t.count)) {
+                                runtime_error(RuntimeError::Index, fmt::format("Tuple index {} out of bounds for size {}.", index.as_int, t.count));
+                                return;
+                            }
+                            push(t.items[index.as_int]);
                             break;
                         }
                         case Value::Tag::BytesRef: {
@@ -2819,7 +2880,7 @@ namespace pyle {
                             push(Value()); 
                         }
                     }
-                    else if (obj_val.tag == Value::Tag::NativeObjectRef) {
+else if (obj_val.tag == Value::Tag::NativeObjectRef) {
                         NativeObject& ud = std::get<NativeObject>(heap[obj_val.as_ref].data);
                         StructType& type = std::get<StructType>(heap[ud.type_idx].data);
 

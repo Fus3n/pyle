@@ -1,0 +1,4 @@
+struct tuple {
+    fn size(): int { }
+    fn to_array(): array { }
+}

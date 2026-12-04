@@ -119,6 +119,7 @@ namespace pyle {
         void visit_call(CallExpr *expr) override;
         void visit_block(BlockStmt *stmt) override;
         void visit_array(ArrayExpr *expr) override;
+        void visit_tuple(TupleExpr *expr) override;
         void visit_method_call(MethodCallExpr *expr) override;
         void visit_if(IfStmt *stmt) override;
         void visit_while(WhileStmt *stmt) override;

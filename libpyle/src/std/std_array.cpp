@@ -289,6 +289,24 @@ namespace pyle::ArrayMethods {
         return Value(Value::Tag::ArrayRef, arr_idx);
     }
 
+    Value to_tuple(VM& vm, HeapIdx obj_idx, ArgView args) {
+        if (args.size() != 0) {
+            vm.runtime_error(RuntimeError::ArgumentError, "array.to_tuple() expects 0 arguments.");
+            return Value();
+        }
+
+        const auto& vec = vm.get_heap_object<ArrayType>(obj_idx);
+
+        Tuple t;
+        t.count = vec.size();
+        t.items = std::make_unique<Value[]>(vec.empty() ? 1 : vec.size());
+        for (size_t i = 0; i < vec.size(); ++i) {
+            t.items[i] = vec[i];
+        }
+        HeapIdx idx = vm.alloc(Object(std::move(t)));
+        return Value(Value::Tag::TupleRef, idx);
+    }
+
     Value count(VM& vm, HeapIdx obj_idx, ArgView args) {
         if (args.size() != 1 || !is_callable(args[0])) {
             vm.runtime_error(RuntimeError::ArgumentError, "array.count() expects exactly 1 function argument.");
@@ -702,6 +720,7 @@ namespace pyle::ArrayMethods {
         {"any", any},
         {"all", all},
         {"copy", copy},
+        {"to_tuple", to_tuple},
         {"count", count},
         {"unique", unique},
         {"flatten", flatten},

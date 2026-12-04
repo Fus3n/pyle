@@ -10,6 +10,7 @@
 #include "pyle/bytecode.hpp"
 #include <array>       
 #include <optional>   
+#include <memory>   
 
 namespace pyle {
 
@@ -31,7 +32,7 @@ namespace pyle {
             Int, Float, Bool, None, StringRef, ArrayRef, StructRef,
             NativeFuncRef, FuncRef, IteratorRef, RangeRef, ClosureRef, UpvalueRef,
             StructTypeRef, MapRef, NativeObjectRef, CoroutineRef, BytesRef,
-            BytesBuilderRef
+            BytesBuilderRef, TupleRef
         } tag;
         union {
             int64_t as_int;
@@ -63,7 +64,8 @@ namespace pyle {
                    t == Tag::NativeObjectRef ||
                    t == Tag::CoroutineRef ||
                    t == Tag::BytesRef ||
-                   t == Tag::BytesBuilderRef);
+                   t == Tag::BytesBuilderRef ||
+                   t == Tag::TupleRef);
         }
 
         std::string tag_to_string() const {
@@ -86,6 +88,7 @@ namespace pyle {
                 case Tag::MapRef: return "map";
                 case Tag::NativeObjectRef: return "native_object"; 
                 case Tag::CoroutineRef: return "coro";
+                case Tag::TupleRef: return "tuple";
                 default:
                     return fmt::format("HeapRef({})", as_ref);
             }
@@ -163,6 +166,17 @@ namespace pyle {
     struct MapObject {
         MapType entries;
         bool is_module = false;
+    };
+
+    struct Tuple {
+        std::unique_ptr<Value[]> items;
+        size_t count = 0;
+
+        Tuple() = default;
+        Tuple(const Tuple&) = delete;
+        Tuple& operator=(const Tuple&) = delete;
+        Tuple(Tuple&&) noexcept = default;
+        Tuple& operator=(Tuple&&) noexcept = default;
     };
 
     using BytesType = std::vector<uint8_t>;
@@ -409,7 +423,8 @@ namespace pyle {
             NativeObject,
             NativeMethod,
              Coroutine,
-             BytesType
+             BytesType,
+             Tuple
          > data;
 
         Object() = default;
@@ -428,6 +443,7 @@ namespace pyle {
         explicit Object(NativeMethod nm) : data(nm) {}           
         explicit Object(Coroutine coro) : data(std::move(coro)) {} 
          explicit Object(BytesType b) : data(std::move(b)) {}
+        explicit Object(Tuple t) : data(std::move(t)) {}
     };
 
 

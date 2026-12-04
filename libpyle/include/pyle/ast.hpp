@@ -114,6 +114,15 @@ namespace pyle {
         void accept(Visitor* visitor) override;
     };
 
+    struct TupleExpr: public Expr {
+        std::vector<std::unique_ptr<Expr>> elements;
+
+        explicit TupleExpr(std::vector<std::unique_ptr<Expr>> elements)
+            : elements(std::move(elements)) {}
+
+        void accept(Visitor* visitor) override;
+    };
+
     struct MethodCallExpr: public Expr {
         std::unique_ptr<Expr> callee;
         Token method_name;
@@ -311,6 +320,7 @@ namespace pyle {
         virtual void visit_call(CallExpr* expr) = 0;
         virtual void visit_block(BlockStmt* stmt) = 0;
         virtual void visit_array(ArrayExpr* expr) = 0;
+        virtual void visit_tuple(TupleExpr* expr) = 0;
         virtual void visit_method_call(MethodCallExpr* expr) = 0;
         virtual void visit_if(IfStmt* stmt) = 0;
         virtual void visit_while(WhileStmt* stmt) = 0;
@@ -343,6 +353,7 @@ namespace pyle {
     inline void CallExpr::accept(Visitor *visitor) { visitor->visit_call(this); }
     inline void BlockStmt::accept(Visitor *visitor) { visitor->visit_block(this); }
     inline void ArrayExpr::accept(Visitor *visitor) { visitor->visit_array(this); }
+    inline void TupleExpr::accept(Visitor *visitor) { visitor->visit_tuple(this); }
     inline void MethodCallExpr::accept(Visitor *visitor) { visitor->visit_method_call(this); }
     inline void IfStmt::accept(Visitor *visitor) { visitor->visit_if(this); }
     inline void WhileStmt::accept(Visitor *visitor) { visitor->visit_while(this); }

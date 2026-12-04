@@ -69,7 +69,7 @@ struct DocumentModel {
 
 inline const std::vector<std::string> BUILTIN_TYPES = {
     "string", "int", "float", "bool", "array", "map",
-    "bytes", "coro", "function", "range", "iterator", "none"
+    "bytes", "coro", "function", "range", "iterator", "tuple", "none"
 };
 
 inline const std::string ANY_TYPE = "any";

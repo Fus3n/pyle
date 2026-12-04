@@ -1,0 +1,66 @@
+# Tuples: fixed-size, ordered, immutable positional values.
+#
+# A tuple literal is one or more commas inside parentheses. A single
+# parenthesized value stays a grouping, so (1 + 2) is 3, not a tuple.
+
+# --- create ---
+let point = (3, 4)
+let rgb = (255, 128, 0)
+let mixed = (1, "hello", 3.14, true, none)
+
+print(point)                     # (3, 4)
+print(rgb)                       # (255, 128, 0)
+print(mixed)                     # (1, hello, 3.14, true, none)
+print(typeof(point))             # tuple
+
+# --- index (0-based, like arrays) ---
+print(point[0])                  # 3
+print(point[1])                  # 4
+print(rgb[2])                    # 0
+
+# --- size ---
+print(rgb.size())                # 3
+print(point.size())              # 2
+
+# --- nesting ---
+let grid = ((1, 2), (3, 4))
+print(grid)                      # ((1, 2), (3, 4))
+print(grid[1][0])                # 3
+
+# --- tuples inside arrays and maps ---
+let corners = [(0, 0), (0, 1), (1, 0), (1, 1)]
+print(corners[2])                # (1, 0)
+
+let frame = {origin: (0, 0), size: (800, 600)}
+print(frame.origin)              # (0, 0)
+print(frame.size[0])             # 800
+
+# --- returning several values as one ---
+fn min_max(arr) {
+    let lo = arr[0]
+    let hi = arr[0]
+    for x in arr {
+        if x < lo { lo = x }
+        if x > hi { hi = x }
+    }
+    return (lo, hi)
+}
+
+let r = min_max([5, 2, 9, 1, 7])
+print(r)                         # (1, 9)
+print(r[0])                      # 1
+print(r[1])                      # 9
+
+# --- grouping is still grouping ---
+print((1 + 2) * 3)               # 9
+
+# --- pairwise geometry without a struct ---
+fn dist2(a, b) {
+    let dx = a[0] - b[0]
+    let dy = a[1] - b[1]
+    return dx * dx + dy * dy
+}
+print(dist2((0, 0), (3, 4)))     # 25
+
+# A tuple is one or more elements inside parentheses. A single parenthesized
+# value without a comma stays a grouping, so (1 + 2) is 3, but (1,) is a 1-tuple.

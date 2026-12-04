@@ -846,13 +846,36 @@ namespace pyle {
 
         if (match({TokenType::LEFT_PAREN})) {
             Token open_paren = previous();
+
+            if (check(TokenType::RIGHT_PAREN)) {
+                consume(TokenType::RIGHT_PAREN, "Expected ')' after '('.");
+                return std::make_unique<TupleExpr>(std::vector<std::unique_ptr<Expr>>{});
+            }
+
             std::unique_ptr<Expr> expr = expression();
-            
+
+            if (match({TokenType::COMMA})) {
+                std::vector<std::unique_ptr<Expr>> elements;
+                elements.push_back(std::move(expr));
+                if (!check(TokenType::RIGHT_PAREN)) {
+                    do {
+                        elements.push_back(expression());
+                    } while (match({TokenType::COMMA}));
+                }
+
+                if (!check(TokenType::RIGHT_PAREN)) {
+                    reporter.report(open_paren.selection, ErrorType::Syntax, "This '(' was never closed.", open_paren.lexeme.size());
+                    throw ParserError();
+                }
+                consume(TokenType::RIGHT_PAREN, "Expected ')' after tuple elements.");
+                return std::make_unique<TupleExpr>(std::move(elements));
+            }
+
             if (!check(TokenType::RIGHT_PAREN)) {
                 reporter.report(open_paren.selection, ErrorType::Syntax, "This '(' was never closed.", open_paren.lexeme.size());
                 throw ParserError();
             }
-            
+
             consume(TokenType::RIGHT_PAREN, "Expected ')' after expression");
             return std::make_unique<GroupingExpr>(std::move(expr));
         }

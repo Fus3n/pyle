@@ -68,6 +68,7 @@ namespace pyle {
         INDEX_SET_LOCAL,
         INC_INDEX_LOCAL,
         DEC_INDEX_LOCAL,
+        NEW_TUPLE,
         Invalid = 0xFF
     };
 
